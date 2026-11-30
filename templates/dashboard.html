@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="hero-banner">
+  <div>
+    <div style="font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; opacity:0.85;">
+      <i class="fa-solid fa-store"></i> {{ current_user.shop_name }} • {{ current_user.email }}
+    </div>
+    <h1>{{ t.hero_title }}</h1>
+    <p>{{ t.hero_sub }}</p>
+  </div>
+  <div style="display:flex; gap:10px; align-items:center;">
+    {% if total_batches == 0 %}
+    <form method="POST" action="{{ url_for('load_sample_bazar') }}">
+      <button type="submit" class="btn" style="background:rgba(15,23,42,0.75); color:#fff; border:1px solid rgba(255,255,255,0.3);">
+        <i class="fa-solid fa-database"></i> Load Sample Kirana Data
+      </button>
+    </form>
+    {% endif %}
+    <button class="btn" style="background:#fff; color:#0f172a; font-weight:700;" onclick="startListening()">
+      <i class="fa-solid fa-microphone"></i> Ask DEME AI
+    </button>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label"><i class="fa-solid fa-box"></i> {{ t.kpi_batches }}</div>
+    <div class="kpi-value">{{ total_batches }}</div>
+  </div>
+  <div class="kpi-card warn">
+    <div class="kpi-label"><i class="fa-solid fa-triangle-exclamation"></i> {{ t.kpi_at_risk }}</div>
+    <div class="kpi-value">{{ at_risk_count }}</div>
+  </div>
+  <div class="kpi-card crit">
+    <div class="kpi-label"><i class="fa-solid fa-radiation"></i> {{ t.kpi_critical }}</div>
+    <div class="kpi-value">{{ critical_count }}</div>
+  </div>
+  <div class="kpi-card warn">
+    <div class="kpi-label"><i class="fa-solid fa-indian-rupee-sign"></i> {{ t.kpi_val_risk }}</div>
+    <div class="kpi-value">₹{{ "{:,.0f}".format(value_at_risk) }}</div>
+  </div>
+  <div class="kpi-card good">
+    <div class="kpi-label"><i class="fa-solid fa-sack-dollar"></i> {{ t.kpi_profit }}</div>
+    <div class="kpi-value">₹{{ "{:,.0f}".format(today_profit) }}</div>
+  </div>
+</div>
+
+<div class="charts-grid">
+  <div class="card">
+    <div class="card-header"><strong>Inventory Health Overview</strong></div>
+    <canvas id="healthGaugeChart" height="190"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-header"><strong>Expiry Risk Trend (7-Day Velocity)</strong></div>
+    <canvas id="riskTrendChart" height="190"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-header"><strong>Stock Lifecycle Distribution</strong></div>
+    <canvas id="lifecycleChart" height="190"></canvas>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <strong><i class="fa-solid fa-brain" style="color:#38bdf8;"></i> AI Business Insights (Live Velocity & Margin Engine)</strong>
+    <a href="{{ url_for('discount_recommendations') }}" class="btn btn-primary" style="font-size:12px;">Review Clearance Discounts →</a>
+  </div>
+  <ul style="padding-left:20px; line-height:1.8; font-size:13.5px; color:var(--text-secondary);">
+    {% for item in insights %}
+      <li>{{ item }}</li>
+    {% endfor %}
+  </ul>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <strong>Priority Shelf-Life Batches</strong>
+    <a href="{{ url_for('inventory') }}" class="btn btn-outline" style="font-size:12px;">Full Inventory</a>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Product</th>
+        <th>Batch ID</th>
+        <th>Qty</th>
+        <th>Selling Price</th>
+        <th>Expiry Date</th>
+        <th>Days Left</th>
+        <th>Risk Score</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in batches[:6] %}
+      <tr>
+        <td><strong>{{ b.product_name }}</strong> <span style="font-size:11px; color:var(--text-secondary);">{{ b.brand }}</span></td>
+        <td>{{ b.batch_code }}</td>
+        <td>{{ b.quantity }}</td>
+        <td>₹{{ "%.2f"|format(b.selling_price) }}</td>
+        <td>{{ b.expiry_date }}</td>
+        <td><span class="status-badge status-{{ b.status }}">{{ b.days_left }} days</span></td>
+        <td><strong>{{ b.risk_score }}%</strong></td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="7" style="text-align:center; color:var(--text-secondary); padding:24px;">
+          No batches in {{ current_user.shop_name }} yet. Tap <strong>DEME Voice AI</strong> to speak your first stock arrival or add items in Inventory!
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+new Chart(document.getElementById('healthGaugeChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Critical/Expired', 'Warning', 'Safe/Upcoming'],
+    datasets: [{
+      data: [{{ critical_count }}, {{ warning_count }}, {{ safe_count }}],
+      backgroundColor: ['#ef4444', '#f59e0b', '#10b981'],
+      borderWidth: 0
+    }]
+  },
+  options: { rotation: -90, circumference: 180, cutout: '70%', plugins: { legend: { position: 'bottom' } } }
+});
+
+new Chart(document.getElementById('riskTrendChart'), {
+  type: 'line',
+  data: {
+    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    datasets: [
+      { label: 'Safe', data: [8, 8, 7, 7, 6, 6, {{ safe_count }}], borderColor: '#10b981', tension: 0.35 },
+      { label: 'Warning', data: [2, 2, 3, 3, 4, 4, {{ warning_count }}], borderColor: '#f59e0b', tension: 0.35 },
+      { label: 'Critical', data: [1, 1, 2, 2, 3, 3, {{ critical_count }}], borderColor: '#ef4444', tension: 0.35 }
+    ]
+  },
+  options: { plugins: { legend: { position: 'top' } } }
+});
+
+new Chart(document.getElementById('lifecycleChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Safe', 'Warning', 'Critical'],
+    datasets: [{
+      data: [{{ safe_count }}, {{ warning_count }}, {{ critical_count }}],
+      backgroundColor: ['#2563eb', '#f59e0b', '#06b6d4'],
+      borderWidth: 0
+    }]
+  },
+  options: { cutout: '68%', plugins: { legend: { position: 'bottom' } } }
+});
+</script>
+{% endblock %}

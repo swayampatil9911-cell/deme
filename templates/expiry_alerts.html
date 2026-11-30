@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="margin-bottom:18px;">
+  <h2>Expiry Alerts & Priority Actions</h2>
+  <p style="font-size:13px; color:var(--text-secondary);">Automated multi-factor shelf-life categorization to prevent commercial food waste and revenue shrinkage.</p>
+</div>
+
+<h3 style="margin-bottom:12px; color:#f87171;"><i class="fa-solid fa-bell"></i> Critical & Expired Shelf-Life Alerts</h3>
+{% for b in critical_batches %}
+<div class="card" style="border-left:4px solid #ef4444;">
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <div>
+      <strong style="font-size:17px;">{{ b.product_name }}</strong> <span style="font-size:12px; color:var(--text-secondary);">Batch: {{ b.batch_code }}</span>
+      <div style="margin:6px 0;">
+        <span class="status-badge status-Critical">{% if b.days_left < 0 %}Expired ({{ -b.days_left }}d ago){% else %}{{ b.days_left }} days left{% endif %}</span>
+      </div>
+      <div style="font-size:13px; color:var(--text-secondary);">
+        Units Remaining: <strong>{{ b.quantity }} units</strong> | Mfg: {{ b.mfg_date }} | Expiry: {{ b.expiry_date }} | Value at Risk: <strong style="color:#fbbf24;">₹{{ "%.2f"|format(b.value_at_risk) }}</strong>
+      </div>
+    </div>
+    {% if b.days_left >= 0 %}
+      <a href="{{ url_for('discount_recommendations') }}" class="btn btn-primary">Review Clearance Discount →</a>
+    {% else %}
+      <span class="status-badge status-Expired">POS Locked Out</span>
+    {% endif %}
+  </div>
+</div>
+{% endfor %}
+
+<h3 style="margin:20px 0 12px; color:#fbbf24;"><i class="fa-solid fa-clock"></i> Warning Window (3–15 Days Remaining)</h3>
+{% for b in warning_batches %}
+<div class="card" style="border-left:4px solid #f59e0b;">
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <div>
+      <strong>{{ b.product_name }}</strong> ({{ b.batch_code }}) — <span class="status-badge status-Warning">{{ b.days_left }} days left</span>
+      <div style="font-size:13px; color:var(--text-secondary); margin-top:6px;">
+        Remaining: {{ b.quantity }} units | Velocity: {{ b.daily_velocity }} units/day | Predicted Unsold: {{ b.predicted_unsold }} units
+      </div>
+    </div>
+    <a href="{{ url_for('discount_recommendations') }}" class="btn btn-outline">Apply Markdown →</a>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

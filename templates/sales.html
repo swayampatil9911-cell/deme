@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="margin-bottom:18px;">
+  <h2>Point of Sale (POS) Counter & Sales Ledger</h2>
+  <p style="font-size:13px; color:var(--text-secondary);">
+    ACID-compliant atomic stock deductions with automated POS Safety Lockout for expired batches (≤ 0 days left).
+    <strong>Total Units Sold: {{ total_units }} | Total Revenue: ₹{{ "{:,.2f}".format(total_rev) }}</strong>
+  </p>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <strong><i class="fa-solid fa-shield-halved" style="color:#10b981;"></i> POS Counter Terminal — POS SAFETY LOCK ACTIVE</strong>
+    <button class="btn btn-primary" onclick="startListening()"><i class="fa-solid fa-microphone"></i> Record Sale by Voice</button>
+  </div>
+  <form method="POST" style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:12px; align-items:end;">
+    <div>
+      <label style="font-size:12px; color:var(--text-secondary);">Select Sellable Batch (Expired batches locked out)</label>
+      <select name="batch_id" required>
+        {% for b in batches %}
+          <option value="{{ b.id }}" {{ 'disabled' if b.is_pos_locked else '' }}>
+            {{ b.product_name }} ({{ b.batch_code }}) — Stock: {{ b.quantity }} | ₹{{ "%.2f"|format(b.selling_price) }} ({{ b.days_left }}d left) {{ '[LOCKED - EXPIRED]' if b.is_pos_locked else '' }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label style="font-size:12px; color:var(--text-secondary);">Units to Sell *</label>
+      <input type="number" name="qty" value="1" min="1" required>
+      <input type="hidden" name="request_token" value="POS-{{ range(100000, 999999) | random }}">
+    </div>
+    <button type="submit" class="btn btn-primary" style="justify-content:center; padding:11px;">Confirm Sale & Deduct Stock</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header"><strong>Recent Sales Transactions</strong></div>
+  <table>
+    <thead>
+      <tr>
+        <th>Txn ID</th>
+        <th>Batch No</th>
+        <th>Product</th>
+        <th>Qty Sold</th>
+        <th>Unit Price</th>
+        <th>Total Amount</th>
+        <th>Gross Profit</th>
+        <th>Channel</th>
+        <th>Timestamp</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in sales_rows %}
+      <tr>
+        <td>#{{ s.id }}</td>
+        <td>{{ s.batch_code }}</td>
+        <td><strong>{{ s.product_name }}</strong></td>
+        <td>{{ s.qty_sold }}</td>
+        <td>₹{{ "%.2f"|format(s.unit_price) }}</td>
+        <td style="color:#34d399; font-weight:700;">₹{{ "%.2f"|format(s.total_amount) }}</td>
+        <td>₹{{ "%.2f"|format(s.gross_profit) }}</td>
+        <td><span class="status-badge status-Upcoming">{{ s.source }}</span></td>
+        <td>{{ s.sold_at }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

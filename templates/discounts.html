@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="margin-bottom:18px;">
+  <h2>Margin-Guarded Discount Recommendations</h2>
+  <p style="font-size:13px; color:var(--text-secondary);">Automated 5%–20% heuristic markdowns strictly enforcing <code>Selling Price ≥ Unit Cost Price</code>. Explicit manager or voice approval required.</p>
+</div>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>Product</th>
+        <th>Batch ID</th>
+        <th>Current Price</th>
+        <th>Unit Cost Floor</th>
+        <th>Days Left</th>
+        <th>Suggested Discount</th>
+        <th>New Clearance Price</th>
+        <th>Gross Margin Preserved</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in recs %}
+      <tr>
+        <td><strong>{{ r.product_name }}</strong></td>
+        <td>{{ r.batch_code }}</td>
+        <td>₹{{ "%.2f"|format(r.current_price) }}</td>
+        <td>₹{{ "%.2f"|format(r.cost_price) }}</td>
+        <td>{{ r.days_left }} days</td>
+        <td><strong>{{ r.effective_discount_pct }}% OFF</strong></td>
+        <td style="color:#34d399; font-weight:700;">₹{{ "%.2f"|format(r.new_clearance_price) }}</td>
+        <td style="color:#38bdf8;">+₹{{ "%.2f"|format(r.margin_preserved) }}</td>
+        <td>
+          {% if r.already_applied %}
+            <span class="status-badge status-Safe">✓ Applied</span>
+          {% else %}
+            <form method="POST" action="{{ url_for('approve_discount_route', batch_id=r.batch_id) }}" style="display:flex; gap:6px;">
+              <input type="number" step="0.01" name="custom_price" value="{{ r.new_clearance_price }}" min="{{ r.cost_price }}" style="width:85px; padding:5px 8px;">
+              <button type="submit" class="btn btn-success" style="padding:6px 12px;">Approve Markdown</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <div class="card-header"><strong>Discount Approval Audit Trail</strong></div>
+  <table>
+    <thead>
+      <tr><th>Batch</th><th>Product</th><th>Old Price</th><th>New Price</th><th>Discount</th><th>Approved By</th><th>Timestamp</th></tr>
+    </thead>
+    <tbody>
+      {% for e in events %}
+      <tr>
+        <td>{{ e.batch_code }}</td>
+        <td>{{ e.product_name }}</td>
+        <td>₹{{ "%.2f"|format(e.old_price) }}</td>
+        <td>₹{{ "%.2f"|format(e.new_price) }}</td>
+        <td>{{ e.discount_pct }}%</td>
+        <td>{{ e.acted_by }}</td>
+        <td>{{ e.acted_at }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

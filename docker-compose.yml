@@ -1,0 +1,44 @@
+# Start everything with:  docker compose up --build
+#
+# DEME uses an embedded SQLite database, so the app container is the only
+# service required - there is no separate database server to run.
+# All variables below are optional; see .env.example.
+
+name: deme
+
+services:
+  deme:
+    build:
+      context: .
+      target: runtime
+    image: deme:latest
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${DEME_PORT:-5000}:5000"
+    environment:
+      TZ: "${TZ:-Asia/Kolkata}"
+      # Empty = auto-generate a strong key and persist it in the data volume.
+      DEME_SECRET_KEY: "${DEME_SECRET_KEY:-}"
+      # Optional Meta WhatsApp Cloud API credentials. Without both, reports are
+      # only logged inside the app (sandbox mode).
+      WHATSAPP_CLOUD_TOKEN: "${WHATSAPP_CLOUD_TOKEN:-}"
+      WHATSAPP_PHONE_NUMBER_ID: "${WHATSAPP_PHONE_NUMBER_ID:-}"
+      GUNICORN_THREADS: "${GUNICORN_THREADS:-4}"
+      GUNICORN_TIMEOUT: "${GUNICORN_TIMEOUT:-120}"
+      LOG_LEVEL: "${LOG_LEVEL:-info}"
+    volumes:
+      # SQLite database (+ auto-generated secret key) live here and survive
+      # container rebuilds. Remove with: docker compose down -v
+      - deme-data:/data
+    # Hardening: the app only ever writes to /data.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  deme-data:

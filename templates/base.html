@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DEME — Data-Driven Expiry Management Engine</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body data-lang="{{ lang }}">
+  <aside class="sidebar">
+    <div class="brand-box">
+      <div class="brand-logo">D</div>
+      <div>
+        <div class="brand-title">DEME</div>
+        <div class="brand-sub">Voice-First Expiry AI</div>
+      </div>
+    </div>
+
+    <ul class="nav-links">
+      <li><a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' else '' }}"><span class="nav-left"><i class="fa-solid fa-chart-line"></i> {{ t.nav_dashboard }}</span></a></li>
+      <li><a href="{{ url_for('inventory') }}" class="{{ 'active' if request.endpoint == 'inventory' else '' }}"><span class="nav-left"><i class="fa-solid fa-boxes-stacked"></i> {{ t.nav_inventory }}</span></a></li>
+      <li><a href="{{ url_for('sales') }}" class="{{ 'active' if request.endpoint == 'sales' else '' }}"><span class="nav-left"><i class="fa-solid fa-cash-register"></i> {{ t.nav_pos }}</span></a></li>
+      <li><a href="{{ url_for('expiry_alerts') }}" class="{{ 'active' if request.endpoint == 'expiry_alerts' else '' }}"><span class="nav-left"><i class="fa-solid fa-triangle-exclamation"></i> {{ t.nav_alerts }}</span>{% if alert_count > 0 %}<span class="badge-pill">{{ alert_count }}</span>{% endif %}</a></li>
+      <li><a href="{{ url_for('discount_recommendations') }}" class="{{ 'active' if request.endpoint == 'discount_recommendations' else '' }}"><span class="nav-left"><i class="fa-solid fa-tags"></i> {{ t.nav_discounts }}</span></a></li>
+      <li><a href="{{ url_for('ai_assistant') }}" class="{{ 'active' if request.endpoint == 'ai_assistant' else '' }}"><span class="nav-left"><i class="fa-solid fa-microphone-lines"></i> {{ t.nav_assistant }}</span></a></li>
+      <li><a href="{{ url_for('whatsapp_reports') }}" class="{{ 'active' if request.endpoint == 'whatsapp_reports' else '' }}"><span class="nav-left"><i class="fa-brands fa-whatsapp"></i> {{ t.nav_whatsapp }}</span></a></li>
+      <li><a href="{{ url_for('reports') }}" class="{{ 'active' if request.endpoint == 'reports' else '' }}"><span class="nav-left"><i class="fa-solid fa-file-excel"></i> {{ t.nav_reports }}</span></a></li>
+      <li><a href="{{ url_for('settings') }}" class="{{ 'active' if request.endpoint == 'settings' else '' }}"><span class="nav-left"><i class="fa-solid fa-gear"></i> {{ t.nav_settings }}</span></a></li>
+    </ul>
+
+    {% if current_user %}
+    <div class="store-footer-card">
+      <div style="font-size:12px; font-weight:700; color:#38bdf8;">{{ current_user.shop_name }}</div>
+      <div style="font-size:11px; color:var(--text-secondary); margin:3px 0;">{{ current_user.full_name }} • {{ current_user.preferred_language.upper() }}</div>
+      <div style="font-size:10px; color:var(--text-secondary); margin-bottom:6px; word-break:break-all;">{{ current_user.email }}</div>
+      <a href="{{ url_for('logout') }}" style="font-size:11px; color:#f87171; text-decoration:none;"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</a>
+    </div>
+    {% endif %}
+  </aside>
+
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="search-box">
+        <input id="globalSearchInput" type="text" placeholder="Search products, batch ID, or SKU... (Ctrl+K)">
+        <div id="globalSearchDropdown" class="search-dropdown"></div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="lang-switcher" title="Switch Store & Voice Assistant Language">
+          <button class="lang-btn {{ 'active' if lang == 'mr' else '' }}" onclick="switchSystemLanguage('mr')">मराठी</button>
+          <button class="lang-btn {{ 'active' if lang == 'hi' else '' }}" onclick="switchSystemLanguage('hi')">हिंदी</button>
+          <button class="lang-btn {{ 'active' if lang == 'en' else '' }}" onclick="switchSystemLanguage('en')">ENG</button>
+        </div>
+
+        <button class="icon-btn" onclick="toggleTheme()" title="Toggle Light/Dark Theme"><i class="fa-solid fa-circle-half-stroke"></i></button>
+        <a href="{{ url_for('expiry_alerts') }}" class="icon-btn" title="Critical Alerts"><i class="fa-solid fa-bell"></i></a>
+        <div style="font-size:13px; font-weight:600;">{{ current_user.full_name if current_user else '' }}</div>
+      </div>
+    </header>
+
+    <main class="content-area">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="flash-msg flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <button id="floatingMicBtn" class="floating-mic-btn" onclick="startListening()">
+    <i class="fa-solid fa-microphone"></i>
+    <span>{{ t.voice_btn }}</span>
+  </button>
+
+  <div id="voiceModalBackdrop" class="voice-modal-backdrop" onclick="if(event.target===this) toggleVoiceModal(false)">
+    <div class="voice-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div>
+          <strong style="font-size:16px;"><i class="fa-solid fa-wand-magic-sparkles" style="color:#38bdf8;"></i> DEME Intelligence Voice</strong>
+          <div id="voiceStatusText" style="font-size:12px; color:var(--text-secondary);">Tap mic or speak in Marathi, Hindi, or English</div>
+        </div>
+        <button class="icon-btn" onclick="toggleVoiceModal(false)"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <select id="voiceLangSelect" style="width:130px;">
+          <option value="mr" {{ 'selected' if lang == 'mr' else '' }}>मराठी (Marathi)</option>
+          <option value="hi" {{ 'selected' if lang == 'hi' else '' }}>हिंदी (Hindi)</option>
+          <option value="en" {{ 'selected' if lang == 'en' else '' }}>English (IN)</option>
+        </select>
+        <button id="modalMicBtn" class="btn btn-primary" style="flex:1; justify-content:center;" onclick="startListening()">
+          <i class="fa-solid fa-microphone"></i> Speak Now
+        </button>
+      </div>
+
+      <div style="display:flex; gap:8px;">
+        <input id="voiceTranscriptInput" type="text" placeholder="e.g. Aaj माझ्या दुकानात kay paristhiti aahe?">
+        <button class="btn btn-primary" onclick="submitVoiceCommand()"><i class="fa-solid fa-paper-plane"></i></button>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;">
+        <button class="btn btn-outline" style="font-size:11px; padding:5px 9px;" onclick="submitVoiceCommand('Aaj माझ्या दुकानात kay paristhiti aahe?')">"आज दुकानात काय परिस्थिती आहे?"</button>
+        <button class="btn btn-outline" style="font-size:11px; padding:5px 9px;" onclick="submitVoiceCommand('Aaj 50 Parle-G packets aale, cost price 8, selling price 10, expiry 25 December 2026 aahe')">"+50 Parle-G Batch"</button>
+        <button class="btn btn-outline" style="font-size:11px; padding:5px 9px;" onclick="submitVoiceCommand('Aaj 5 Milk Packet vikri zhali')">"5 Milk Packet विक्री"</button>
+        <button class="btn btn-outline" style="font-size:11px; padding:5px 9px;" onclick="submitVoiceCommand('Which products are expiring tomorrow?')">"Expiring Tomorrow?"</button>
+      </div>
+
+      <div id="voiceReplyBox" class="card" style="display:none; margin-top:12px; margin-bottom:0; padding:12px; font-size:13px;"></div>
+      <div id="voiceConfirmCard" class="confirm-card" style="display:none;"></div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/voice_assistant.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+# VCS / editor
+.git
+.gitignore
+.gitattributes
+.github
+.idea
+.vscode
+
+# Secrets and local config - never bake into an image
+.env
+.env.*
+
+# Python artefacts
+**/__pycache__
+*.py[cod]
+.pytest_cache
+.coverage
+venv
+.venv
+env
+
+# Local databases - the container creates its own in the /data volume
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+
+# Not needed at runtime
+*.md
+*.zip
+Dockerfile
+docker-compose*.yml
+.dockerignore

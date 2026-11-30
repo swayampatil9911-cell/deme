@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="margin-bottom:18px;">
+  <h2>Audit Reports & Automated Exports</h2>
+  <p style="font-size:13px; color:var(--text-secondary);">Generate formatted multi-tab Excel spreadsheets (.xlsx) with live formulas and raw CSV compliance registers in one click or by voice.</p>
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:18px;">
+  <div class="card" style="border:1px solid #10b981;">
+    <div style="font-size:28px; margin-bottom:10px;">📊</div>
+    <h3>Inventory Master Audit (.XLSX)</h3>
+    <p style="font-size:13px; color:var(--text-secondary); margin:10px 0 18px;">Multi-tab workbook with Inventory Master, POS Sales Ledger, Discount Recommendations, conditional formatting, and live SUM formulas.</p>
+    <a href="{{ url_for('export_xlsx') }}" class="btn btn-success" style="width:100%; justify-content:center;">Export Automated Excel (.XLSX)</a>
+  </div>
+
+  <div class="card">
+    <div style="font-size:28px; margin-bottom:10px;">📦</div>
+    <h3>Inventory Data Register (.CSV)</h3>
+    <p style="font-size:13px; color:var(--text-secondary); margin:10px 0 18px;">Plain text CSV extract of all active warehouse and shelf inventory batches for external ERP/POS ingestion.</p>
+    <a href="{{ url_for('export_inventory_csv') }}" class="btn btn-primary" style="width:100%; justify-content:center;">Download Inventory CSV</a>
+  </div>
+
+  <div class="card">
+    <div style="font-size:28px; margin-bottom:10px;">💰</div>
+    <h3>POS Sales Ledger (.CSV)</h3>
+    <p style="font-size:13px; color:var(--text-secondary); margin:10px 0 18px;">Complete historical log of counter and voice-recorded checkout transactions, revenue sums, and gross profits.</p>
+    <a href="{{ url_for('export_sales_csv') }}" class="btn btn-primary" style="width:100%; justify-content:center;">Download Sales Ledger CSV</a>
+  </div>
+</div>
+{% endblock %}

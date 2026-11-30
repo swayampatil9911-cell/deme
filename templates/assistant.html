@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="margin-bottom:18px;">
+  <h2>DEME Intelligence — Conversational AI Business Assistant</h2>
+  <p style="font-size:13px; color:var(--text-secondary);">Speak or type naturally in Marathi, Hindi, English, or Hinglish/Minglish. Every database modification requires confirmation and is logged with undo support.</p>
+</div>
+
+<div class="card">
+  <div style="display:flex; gap:10px; margin-bottom:14px;">
+    <button class="btn btn-primary" onclick="startListening()"><i class="fa-solid fa-microphone"></i> Start Voice Conversation</button>
+    <button class="btn btn-outline" onclick="undoLastVoiceAction()"><i class="fa-solid fa-rotate-left"></i> Undo Last Voice Entry</button>
+  </div>
+
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;">
+    <div class="card" style="margin:0; cursor:pointer;" onclick="toggleVoiceModal(true); submitVoiceCommand('Aaj माझ्या दुकानात kay paristhiti aahe?')">
+      <strong>📊 Daily Store Status (Marathi)</strong>
+      <p style="font-size:12px; color:var(--text-secondary); margin-top:4px;">"Aaj माझ्या दुकानात kay paristhiti aahe?"</p>
+    </div>
+    <div class="card" style="margin:0; cursor:pointer;" onclick="toggleVoiceModal(true); submitVoiceCommand('Aaj 100 Parle-G packets aale, cost price 8 rupaye, selling price 10 rupaye, manufacturing 25 October ani expiry 20 December 2026 aahe')">
+      <strong>📦 Voice Batch Entry (Minglish)</strong>
+      <p style="font-size:12px; color:var(--text-secondary); margin-top:4px;">"Aaj 100 Parle-G packets aale, cost price 8, selling price 10..."</p>
+    </div>
+    <div class="card" style="margin:0; cursor:pointer;" onclick="toggleVoiceModal(true); submitVoiceCommand('आज 5 Yogurt की बिक्री हुई')">
+      <strong>🧾 Voice FEFO Sale (Hindi)</strong>
+      <p style="font-size:12px; color:var(--text-secondary); margin-top:4px;">"आज 5 Yogurt की बिक्री हुई"</p>
+    </div>
+    <div class="card" style="margin:0; cursor:pointer;" onclick="toggleVoiceModal(true); submitVoiceCommand('WhatsApp वर आजचा रिपोर्ट पाठव')">
+      <strong>💬 Trigger WhatsApp Summary</strong>
+      <p style="font-size:12px; color:var(--text-secondary); margin-top:4px;">"WhatsApp वर आजचा रिपोर्ट पाठव"</p>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><strong>Voice Command & Audit History</strong></div>
+  <table>
+    <thead>
+      <tr><th>Time</th><th>User</th><th>Lang</th><th>Spoken / Typed Command</th><th>Classified Intent</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for l in logs %}
+      <tr>
+        <td>{{ l.created_at }}</td>
+        <td>{{ l.user_name }}</td>
+        <td>{{ l.language.upper() }}</td>
+        <td>{{ l.transcript }}</td>
+        <td><span class="status-badge status-Upcoming">{{ l.intent }}</span></td>
+        <td>{{ l.execution_status }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

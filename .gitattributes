@@ -1,0 +1,4 @@
+* text=auto
+# Shell scripts and the Dockerfile must keep LF endings (Windows checkouts)
+*.sh text eol=lf
+Dockerfile text eol=lf

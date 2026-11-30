@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+  <div>
+    <h2>DEME WhatsApp Intelligence & Alert System</h2>
+    <p style="font-size:13px; color:var(--text-secondary);">Automated daily 8:00 AM business reports & real-time critical expiry alerts in your preferred language ({{ lang.upper() }}).</p>
+  </div>
+  <form method="POST">
+    <button type="submit" class="btn btn-success"><i class="fa-brands fa-whatsapp"></i> Send Instant WhatsApp Report Now</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header"><strong>WhatsApp Message Delivery Logs</strong></div>
+  {% for log in logs %}
+  <div class="card" style="background:var(--bg-input); margin-bottom:12px;">
+    <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-secondary); margin-bottom:8px;">
+      <span><strong>To:</strong> {{ log.recipient_phone }} | <strong>Type:</strong> {{ log.message_type }} | <strong>Lang:</strong> {{ log.language.upper() }}</span>
+      <span class="status-badge status-Safe">{{ log.delivery_status }} • {{ log.sent_at }}</span>
+    </div>
+    <pre style="white-space:pre-wrap; font-family:inherit; font-size:13px; line-height:1.5;">{{ log.message_body }}</pre>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
